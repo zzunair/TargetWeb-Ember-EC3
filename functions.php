@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FORGE_VERSION', '1.0.6' );
+define( 'FORGE_VERSION', '1.0.9' );
 
 if ( ! function_exists( 'tw_main_menu_args' ) ) {
 	function tw_main_menu_args( $args = array() ) {

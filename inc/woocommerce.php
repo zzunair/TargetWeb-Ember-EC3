@@ -131,15 +131,143 @@ function forge_request_info( $product ) {
 	echo '<a class="frg-btn frg-btn--ghost" href="' . esc_url( add_query_arg( 'product', rawurlencode( $product->get_name() ), forge_page_url( 'contact' ) ) ) . '">' . esc_html__( 'Request information', 'forge' ) . '</a>';
 }
 
+/* ---------- Service products: catalog products tagged Service or Services ---------- */
+
 /**
- * Theme modal the CRM plugin fills. Output only on a product page.
+ * The Service page uses the slug "service". "services" loads the same template.
+ *
+ * @param string[] $templates Template hierarchy for the page.
+ * @return string[]
+ */
+function forge_service_page_template( $templates ) {
+	if ( is_page( 'services' ) && ! in_array( 'page-service.php', $templates, true ) ) {
+		array_splice( $templates, max( 0, count( $templates ) - 1 ), 0, 'page-service.php' );
+	}
+	return $templates;
+}
+add_filter( 'page_template_hierarchy', 'forge_service_page_template' );
+
+/**
+ * Published products tagged Service or Services (tag name or slug, either spelling).
+ *
+ * @return WC_Product[]
+ */
+function forge_service_catalog_products() {
+	if ( ! function_exists( 'wc_get_product' ) || ! taxonomy_exists( 'product_tag' ) ) {
+		return array();
+	}
+	$terms = get_terms(
+		array(
+			'taxonomy'   => 'product_tag',
+			'hide_empty' => true,
+		)
+	);
+	if ( is_wp_error( $terms ) || empty( $terms ) ) {
+		return array();
+	}
+	$term_ids = array();
+	foreach ( $terms as $term ) {
+		$name = strtolower( trim( $term->name ) );
+		$slug = strtolower( trim( $term->slug ) );
+		if ( in_array( $name, array( 'service', 'services' ), true ) || in_array( $slug, array( 'service', 'services' ), true ) ) {
+			$term_ids[] = (int) $term->term_id;
+		}
+	}
+	if ( ! $term_ids ) {
+		return array();
+	}
+	$query    = new WP_Query(
+		array(
+			'post_type'      => 'product',
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+			'orderby'        => array(
+				'menu_order' => 'ASC',
+				'title'      => 'ASC',
+			),
+			'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+				array(
+					'taxonomy' => 'product_tag',
+					'field'    => 'term_id',
+					'terms'    => $term_ids,
+				),
+			),
+			'no_found_rows'  => true,
+		)
+	);
+	$products = array();
+	foreach ( $query->posts as $post ) {
+		$product = wc_get_product( $post );
+		if ( $product ) {
+			$products[] = $product;
+		}
+	}
+	return $products;
+}
+
+/**
+ * Service products as plain arrays for the Service page.
+ * "short" is the card text (about 140 characters); "full" is the modal text.
+ *
+ * @return array[]
+ */
+function forge_service_catalog_items() {
+	static $cache = null;
+	if ( null !== $cache ) {
+		return $cache;
+	}
+	$items = array();
+	foreach ( forge_service_catalog_products() as $product ) {
+		$full = $product->get_description();
+		if ( '' === trim( wp_strip_all_tags( $full ) ) ) {
+			$full = $product->get_short_description();
+		}
+		$short = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $product->get_short_description() ) ) );
+		if ( '' === $short ) {
+			$short = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $full ) ) );
+		}
+		if ( strlen( $short ) > 140 ) {
+			$short = rtrim( wp_html_excerpt( $short, 137 ) ) . '...';
+		}
+		$price = '';
+		if ( '' !== $product->get_price() ) {
+			$price = trim( html_entity_decode( wp_strip_all_tags( $product->get_price_html() ), ENT_QUOTES, 'UTF-8' ) );
+		}
+		$items[] = array(
+			'id'    => $product->get_id(),
+			'title' => $product->get_name(),
+			'short' => $short,
+			'full'  => wp_kses_post( wpautop( $full ) ),
+			'price' => $price,
+		);
+	}
+	$cache = $items;
+	return $items;
+}
+
+/**
+ * True on the Service page when the catalog has service products and the CRM form is on.
+ */
+function forge_service_crm_active() {
+	static $active = null;
+	if ( null === $active ) {
+		$active = is_page( array( 'service', 'services' ) ) && forge_crm_enabled() && forge_service_catalog_items();
+		$active = (bool) $active;
+	}
+	return $active;
+}
+
+/**
+ * Theme modal the CRM plugin fills. Output on a product page, and on the
+ * Service page when service products use it.
  */
 function forge_crm_modal() {
-	if ( ! function_exists( 'is_product' ) || ! is_product() || ! forge_crm_enabled() ) {
+	$service = forge_service_crm_active();
+	if ( ! $service && ( ! function_exists( 'is_product' ) || ! is_product() || ! forge_crm_enabled() ) ) {
 		return;
 	}
 	global $product;
-	if ( ! $product ) {
+	if ( ! $service && ! $product ) {
 		return;
 	}
 	?>
@@ -150,7 +278,12 @@ function forge_crm_modal() {
 				<h2 id="frg-crm-title"><?php echo esc_html( forge_crm_cta_text() ); ?></h2>
 				<button type="button" class="frg-iconlink" data-tw-crm-close aria-label="<?php esc_attr_e( 'Close', 'forge' ); ?>"><?php echo forge_icon( 'close', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 			</div>
-			<p class="frg-crm__about"><?php echo esc_html( $product->get_name() ); ?><?php echo $product->get_sku() ? ' · ' . esc_html( $product->get_sku() ) : ''; ?></p>
+			<?php if ( $service ) : ?>
+				<p class="frg-crm__about"><span data-crm-title></span><span data-crm-price></span></p>
+				<div class="frg-crm__details" data-crm-details hidden></div>
+			<?php else : ?>
+				<p class="frg-crm__about"><?php echo esc_html( $product->get_name() ); ?><?php echo $product->get_sku() ? ' · ' . esc_html( $product->get_sku() ) : ''; ?></p>
+			<?php endif; ?>
 			<div id="leads-form-div"></div>
 		</div>
 	</div>
@@ -184,23 +317,115 @@ add_filter(
 	}
 );
 
+/**
+ * Product categories excluded from the "Product Lines" filter list.
+ * Extend via the 'forge_excluded_product_lines' filter in a child theme.
+ *
+ * @return string[]
+ */
+function forge_excluded_product_lines() {
+	$excluded = array(
+		'featured',
+		'equipment',
+		'parts',
+		'service',
+		'uncategorized',
+	);
+	return array_values( array_unique( array_map( 'strtolower', (array) apply_filters( 'forge_excluded_product_lines', $excluded ) ) ) );
+}
+
+/**
+ * Lowest and highest product price in the current shop/category view.
+ *
+ * @return array{min:int,max:int}|null
+ */
+function forge_price_bounds() {
+	global $wpdb;
+	$args = array(
+		'post_type'              => 'product',
+		'post_status'            => 'publish',
+		'fields'                 => 'ids',
+		'posts_per_page'         => -1,
+		'no_found_rows'          => true,
+		'update_post_meta_cache' => false,
+		'update_post_term_cache' => false,
+	);
+	$qo = get_queried_object();
+	if ( $qo instanceof WP_Term && taxonomy_exists( $qo->taxonomy ) && is_object_in_taxonomy( 'product', $qo->taxonomy ) ) {
+		$args['tax_query'] = array(
+			array(
+				'taxonomy' => $qo->taxonomy,
+				'field'    => 'term_id',
+				'terms'    => array( $qo->term_id ),
+			),
+		);
+	}
+	$ids = array_map( 'intval', ( new WP_Query( $args ) )->posts );
+	if ( ! $ids ) {
+		return null;
+	}
+	$min = null;
+	$max = null;
+	foreach ( array_chunk( $ids, 2000 ) as $chunk ) {
+		$in  = implode( ',', $chunk );
+		$row = $wpdb->get_row(
+			"SELECT MIN(CAST(meta_value AS DECIMAL(18,2))) AS min_p,
+			        MAX(CAST(meta_value AS DECIMAL(18,2))) AS max_p
+			 FROM {$wpdb->postmeta}
+			 WHERE meta_key = '_price' AND meta_value <> '' AND post_id IN ($in)"
+		);
+		if ( ! $row || null === $row->min_p || null === $row->max_p ) {
+			continue;
+		}
+		$cmin = (float) $row->min_p;
+		$cmax = (float) $row->max_p;
+		if ( null === $min || $cmin < $min ) {
+			$min = $cmin;
+		}
+		if ( null === $max || $cmax > $max ) {
+			$max = $cmax;
+		}
+	}
+	if ( null === $min || null === $max || $max <= $min ) {
+		return null;
+	}
+	return array(
+		'min' => max( 0, (int) floor( $min ) ),
+		'max' => max( 0, (int) ceil( $max ) ),
+	);
+}
+
 /* ---------- Equipment finder ---------- */
 function forge_finder() {
 	if ( ! forge_opt( 'finder_on' ) ) {
 		return;
 	}
-	$cats   = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => true ) );
-	$bt     = forge_brand_tax();
-	$brands = $bt ? get_terms( array( 'taxonomy' => $bt, 'hide_empty' => true ) ) : array();
-	$cur_c  = isset( $_GET['frg_cat'] ) ? sanitize_title( wp_unslash( $_GET['frg_cat'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-	$cur_b  = isset( $_GET['frg_brand'] ) ? sanitize_title( wp_unslash( $_GET['frg_brand'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-	$cur_s  = ! empty( $_GET['frg_stock'] ); // phpcs:ignore WordPress.Security.NonceVerification
+	$cats = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'exclude' => array( (int) get_option( 'default_product_cat' ) ) ) );
+	if ( ! is_wp_error( $cats ) && $cats ) {
+		$excluded_lines = forge_excluded_product_lines();
+		$cats           = array_values(
+			array_filter(
+				$cats,
+				static function ( $t ) use ( $excluded_lines ) {
+					return ! in_array( strtolower( $t->slug ), $excluded_lines, true )
+						&& ! in_array( strtolower( $t->name ), $excluded_lines, true );
+				}
+			)
+		);
+	}
+	$bt       = forge_brand_tax();
+	$brands   = $bt ? get_terms( array( 'taxonomy' => $bt, 'hide_empty' => true ) ) : array();
+	$cur_c    = isset( $_GET['frg_cat'] ) ? sanitize_title( wp_unslash( $_GET['frg_cat'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	$cur_b    = isset( $_GET['frg_brand'] ) ? sanitize_title( wp_unslash( $_GET['frg_brand'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	$cur_s    = ! empty( $_GET['frg_stock'] ); // phpcs:ignore WordPress.Security.NonceVerification
+	$bounds   = forge_price_bounds();
+	$currency = function_exists( 'get_woocommerce_currency_symbol' ) ? html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ) : '$';
 	?>
 	<form class="frg-finder" method="get" action="<?php echo esc_url( forge_shop_url() ); ?>" aria-label="<?php esc_attr_e( 'Equipment finder', 'forge' ); ?>">
 		<div>
-			<label for="frg-f-cat"><?php esc_html_e( 'Category', 'forge' ); ?></label>
+			<label for="frg-f-cat"><?php esc_html_e( 'Product Lines', 'forge' ); ?></label>
 			<select id="frg-f-cat" name="frg_cat">
-				<option value=""><?php esc_html_e( 'All categories', 'forge' ); ?></option>
+				<option value=""><?php esc_html_e( 'All product lines', 'forge' ); ?></option>
 				<?php if ( ! is_wp_error( $cats ) ) : foreach ( $cats as $t ) : ?>
 					<option value="<?php echo esc_attr( $t->slug ); ?>" <?php selected( $cur_c, $t->slug ); ?>><?php echo esc_html( $t->name ); ?></option>
 				<?php endforeach; endif; ?>
@@ -215,6 +440,28 @@ function forge_finder() {
 				<?php endforeach; endif; ?>
 			</select>
 		</div>
+		<?php if ( $bounds ) :
+			$rmin  = $bounds['min'];
+			$rmax  = $bounds['max'];
+			$cmin  = isset( $_GET['min_price'] ) && '' !== $_GET['min_price'] ? max( $rmin, min( $rmax, (int) $_GET['min_price'] ) ) : $rmin; // phpcs:ignore WordPress.Security.NonceVerification
+			$cmax  = isset( $_GET['max_price'] ) && '' !== $_GET['max_price'] ? max( $cmin, min( $rmax, (int) $_GET['max_price'] ) ) : $rmax; // phpcs:ignore WordPress.Security.NonceVerification
+			$span  = max( 1, $rmax - $rmin );
+			$l_pct = ( ( $cmin - $rmin ) / $span ) * 100;
+			$r_pct = 100 - ( ( $cmax - $rmin ) / $span ) * 100;
+			?>
+		<div class="frg-finder__price" data-frg-price-range data-currency="<?php echo esc_attr( $currency ); ?>">
+			<label><?php esc_html_e( 'Price range', 'forge' ); ?>: <strong data-frg-min-out><?php echo esc_html( $currency . number_format_i18n( $cmin ) ); ?></strong> – <strong data-frg-max-out><?php echo esc_html( $currency . number_format_i18n( $cmax ) ); ?></strong></label>
+			<div class="frg-price-slider" style="position:relative;height:26px;display:flex;align-items:center;min-width:180px;">
+				<div style="position:absolute;left:0;right:0;height:4px;background:#e5e7eb;border-radius:999px;pointer-events:none;">
+					<div data-frg-fill style="position:absolute;top:0;bottom:0;left:<?php echo esc_attr( $l_pct ); ?>%;right:<?php echo esc_attr( $r_pct ); ?>%;background:var(--frg-accent,#c9302c);border-radius:999px;"></div>
+				</div>
+				<input type="range" name="min_price" min="<?php echo (int) $rmin; ?>" max="<?php echo (int) $rmax; ?>" step="1" value="<?php echo (int) $cmin; ?>" data-frg-min aria-label="<?php esc_attr_e( 'Minimum price', 'forge' ); ?>" style="position:absolute;left:0;top:0;width:100%;height:26px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;">
+				<input type="range" name="max_price" min="<?php echo (int) $rmin; ?>" max="<?php echo (int) $rmax; ?>" step="1" value="<?php echo (int) $cmax; ?>" data-frg-max aria-label="<?php esc_attr_e( 'Maximum price', 'forge' ); ?>" style="position:absolute;left:0;top:0;width:100%;height:26px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;">
+			</div>
+			<style>.frg-price-slider input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;pointer-events:auto;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--frg-accent,#c9302c);cursor:pointer}.frg-price-slider input[type="range"]::-moz-range-thumb{pointer-events:auto;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--frg-accent,#c9302c);cursor:pointer}</style>
+			<script>(function(){var w=document.querySelector('[data-frg-price-range]');if(!w)return;var lo=w.querySelector('[data-frg-min]'),hi=w.querySelector('[data-frg-max]'),f=w.querySelector('[data-frg-fill]'),mo=w.querySelector('[data-frg-min-out]'),xo=w.querySelector('[data-frg-max-out]'),c=w.getAttribute('data-currency')||'$',bmin=Number(lo.min),bmax=Number(hi.max),sp=Math.max(1,bmax-bmin);function sync(ch){var a=Number(lo.value),b=Number(hi.value);if(a>b){if(ch===lo){a=b;lo.value=a;}else{b=a;hi.value=b;}}f.style.left=((a-bmin)/sp*100)+'%';f.style.right=(100-(b-bmin)/sp*100)+'%';mo.textContent=c+a.toLocaleString();xo.textContent=c+b.toLocaleString();}lo.addEventListener('input',function(){sync(lo);});hi.addEventListener('input',function(){sync(hi);});sync(null);})();</script>
+		</div>
+		<?php endif; ?>
 		<label class="frg-finder__check"><input type="checkbox" name="frg_stock" value="1" <?php checked( $cur_s ); ?>><?php esc_html_e( 'In stock', 'forge' ); ?></label>
 		<button type="submit" class="frg-btn"><?php esc_html_e( 'Find equipment', 'forge' ); ?></button>
 		<a class="frg-btn frg-btn--ghost" href="<?php echo esc_url( forge_shop_url() ); ?>"><?php esc_html_e( 'Reset', 'forge' ); ?></a>
@@ -318,12 +565,26 @@ add_action(
 		$brand = isset( $_GET['frg_brand'] ) ? sanitize_title( wp_unslash( $_GET['frg_brand'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( $cat ) {
 			$tax[] = array( 'taxonomy' => 'product_cat', 'field' => 'slug', 'terms' => array( $cat ) );
+			$q->set( 'product_cat', '' );
+			if ( 'product_cat' === $q->get( 'taxonomy' ) ) {
+				$q->set( 'taxonomy', '' );
+				$q->set( 'term', '' );
+			}
 		}
 		if ( $brand && forge_brand_tax() ) {
 			$tax[] = array( 'taxonomy' => forge_brand_tax(), 'field' => 'slug', 'terms' => array( $brand ) );
 		}
 		if ( ! empty( $_GET['frg_stock'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$meta[] = array( 'key' => '_stock_status', 'value' => 'instock' );
+		}
+		$min_p = isset( $_GET['min_price'] ) && '' !== $_GET['min_price'] ? max( 0, (float) $_GET['min_price'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification
+		$max_p = isset( $_GET['max_price'] ) && '' !== $_GET['max_price'] ? max( 0, (float) $_GET['max_price'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( null !== $min_p && null !== $max_p ) {
+			$meta[] = array( 'key' => '_price', 'value' => array( $min_p, $max_p ), 'compare' => 'BETWEEN', 'type' => 'NUMERIC' );
+		} elseif ( null !== $min_p ) {
+			$meta[] = array( 'key' => '_price', 'value' => $min_p, 'compare' => '>=', 'type' => 'NUMERIC' );
+		} elseif ( null !== $max_p ) {
+			$meta[] = array( 'key' => '_price', 'value' => $max_p, 'compare' => '<=', 'type' => 'NUMERIC' );
 		}
 		if ( ! empty( $_GET['frg_deals'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$q->set( 'post__in', array_merge( array( 0 ), wc_get_product_ids_on_sale() ) );

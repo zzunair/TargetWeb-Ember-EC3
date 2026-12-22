@@ -45,6 +45,31 @@ function forge_home_keys() {
 	);
 }
 
+function forge_targetcrm_environments() {
+	return array(
+		'qa'         => array(
+			'label' => 'QA',
+			'url'   => 'https://targetcrmqa.z19.web.core.windows.net/widget.js',
+		),
+		'staging'    => array(
+			'label' => 'Staging',
+			'url'   => 'https://targetcrmstaging.z19.web.core.windows.net/widget.js',
+		),
+		'production' => array(
+			'label' => 'Production',
+			'url'   => 'https://app.constellationdealer.com/widget.js',
+		),
+	);
+}
+
+function forge_targetcrm_environment_choices() {
+	$choices = array();
+	foreach ( forge_targetcrm_environments() as $key => $env ) {
+		$choices[ $key ] = $env['label'];
+	}
+	return $choices;
+}
+
 function forge_source_choices() {
 	return array(
 		'newest'      => 'Newest',
@@ -63,6 +88,7 @@ function forge_fields() {
 	$f = array();
 
 	$f['dealer'] = array(
+		'panel'  => 'global',
 		'title'  => 'Dealer details',
 		'fields' => array(
 			'dealer_name'      => forge_f( 'Dealer name', 'text', 'Ember Outdoor Power' ),
@@ -83,6 +109,7 @@ function forge_fields() {
 	);
 
 	$f['header'] = array(
+		'panel'  => 'global',
 		'title'  => 'Announcement & header',
 		'fields' => array(
 			'announce_on'   => forge_f( 'Show announcement bar', 'checkbox', 1 ),
@@ -98,17 +125,17 @@ function forge_fields() {
 	);
 
 	$f['footer'] = array(
+		'panel'  => 'global',
 		'title'  => 'Footer',
 		'fields' => array(
 			'footer_about'      => forge_f( 'Footer blurb', 'textarea', 'Sales, parts and factory-trained service for outdoor power equipment.' ),
-			'footer_copy'       => forge_f( 'Copyright line', 'text', '' ),
-			'newsletter_inner'  => forge_f( 'Show newsletter above footer on inner pages', 'checkbox', 1 ),
-			'nl_title'          => forge_f( 'Newsletter heading', 'text', 'Stay in the loop' ),
-			'nl_text'           => forge_f( 'Newsletter text', 'text', 'Offers, new arrivals and seasonal service reminders. No clutter.' ),
+			'footer_copy'      => forge_f( 'Copyright line', 'text', '' ),
+			'newsletter_inner' => forge_f( 'Show newsletter above footer on inner pages', 'checkbox', 1 ),
 		),
 	);
 
 	$f['colors'] = array(
+		'panel'  => 'global',
 		'title'  => 'Colors',
 		'fields' => array(
 			'color_accent'  => forge_f( 'Accent (buttons, sale prices, active states)', 'color', '#e5231f' ),
@@ -120,6 +147,7 @@ function forge_fields() {
 	);
 
 	$f['type'] = array(
+		'panel'  => 'global',
 		'title'  => 'Typography',
 		'fields' => array(
 			'font_heading' => forge_f( 'Heading font', 'select', 'Barlow Condensed', array( 'choices' => forge_heading_fonts() ) ),
@@ -136,11 +164,10 @@ function forge_fields() {
 	$home = array();
 	$i    = 1;
 	foreach ( forge_home_keys() as $k => $label ) {
-		$home[ "home_{$k}_on" ]    = forge_f( "Show: {$label}", 'checkbox', 1 );
 		$home[ "home_{$k}_order" ] = forge_f( "Order: {$label} (lowest first)", 'number', $i * 10, array( 'min' => 0, 'max' => 999 ) );
 		$i++;
 	}
-	$f['home'] = array( 'title' => 'Homepage order', 'fields' => $home );
+	$f['home'] = array( 'panel' => 'home', 'title' => 'Homepage order', 'fields' => $home );
 
 	$hero = array();
 	for ( $n = 1; $n <= 3; $n++ ) {
@@ -159,7 +186,7 @@ function forge_fields() {
 		$hero[ "hero_{$n}_b2_label" ] = forge_f( "Slide {$n}: button 2 label", 'text', $copy[4] );
 		$hero[ "hero_{$n}_b2_url" ]   = forge_f( "Slide {$n}: button 2 link", 'url', '' );
 	}
-	$f['hero'] = array( 'title' => 'Hero slider', 'fields' => $hero );
+	$f['hero'] = array( 'panel' => 'home', 'title' => 'Hero slider', 'fields' => $hero );
 
 	$trust    = array();
 	$trust_d  = array(
@@ -171,7 +198,7 @@ function forge_fields() {
 		$trust[ "trust_{$n}_title" ] = forge_f( "Item {$n}: title", 'text', $trust_d[ $n - 1 ][0] );
 		$trust[ "trust_{$n}_text" ]  = forge_f( "Item {$n}: text", 'text', $trust_d[ $n - 1 ][1] );
 	}
-	$f['trust'] = array( 'title' => 'Trust strip', 'fields' => $trust );
+	$f['trust'] = array( 'panel' => 'home', 'title' => 'Trust strip', 'fields' => $trust );
 
 	$tiles   = array();
 	$tiles_d = array( 'Mowers', 'Chainsaws', 'Generators', 'Parts & accessories' );
@@ -181,9 +208,10 @@ function forge_fields() {
 		$tiles[ "tile_{$n}_label" ] = forge_f( "Tile {$n}: link label", 'text', 'Shop now' );
 		$tiles[ "tile_{$n}_url" ]   = forge_f( "Tile {$n}: link", 'url', '' );
 	}
-	$f['tiles'] = array( 'title' => 'Promo tiles', 'fields' => $tiles );
+	$f['tiles'] = array( 'panel' => 'home', 'title' => 'Promo tiles', 'fields' => $tiles );
 
 	$f['countdown'] = array(
+		'panel'  => 'home',
 		'title'  => 'Countdown offer',
 		'fields' => array(
 			'cd_image'   => forge_f( 'Background image', 'image', 0 ),
@@ -203,7 +231,7 @@ function forge_fields() {
 		$tabs[ "tab_{$n}_source" ] = forge_f( "Tab {$n}: products", 'select', $tabs_d[ $n - 1 ][1], array( 'choices' => forge_source_choices() ) );
 		$tabs[ "tab_{$n}_slug" ]   = forge_f( "Tab {$n}: category slug", 'slug', '' );
 	}
-	$f['tabs'] = array( 'title' => 'Product tabs', 'fields' => $tabs );
+	$f['tabs'] = array( 'panel' => 'home', 'title' => 'Product tabs', 'fields' => $tabs );
 
 	$cats = array(
 		'cats_title' => forge_f( 'Section title', 'text', 'Shop by category' ),
@@ -214,9 +242,10 @@ function forge_fields() {
 		$cats[ "cat_{$n}_image" ] = forge_f( "Card {$n}: image", 'image', 0 );
 		$cats[ "cat_{$n}_url" ]   = forge_f( "Card {$n}: link", 'url', '' );
 	}
-	$f['cats'] = array( 'title' => 'Category grid', 'fields' => $cats );
+	$f['cats'] = array( 'panel' => 'home', 'title' => 'Category grid', 'fields' => $cats );
 
 	$f['story'] = array(
+		'panel'  => 'home',
 		'title'  => 'Editorial story',
 		'fields' => array(
 			'story_image'   => forge_f( 'Image', 'image', 0 ),
@@ -229,6 +258,7 @@ function forge_fields() {
 	);
 
 	$f['journal'] = array(
+		'panel'  => 'home',
 		'title'  => 'Journal row',
 		'fields' => array(
 			'journal_title' => forge_f( 'Section title', 'text', 'From the journal' ),
@@ -236,7 +266,17 @@ function forge_fields() {
 		),
 	);
 
+	$f['newsletter'] = array(
+		'panel'  => 'home',
+		'title'  => 'Newsletter',
+		'fields' => array(
+			'nl_title' => forge_f( 'Newsletter heading', 'text', 'Stay in the loop' ),
+			'nl_text'  => forge_f( 'Newsletter text', 'text', 'Offers, new arrivals and seasonal service reminders. No clutter.' ),
+		),
+	);
+
 	$f['pages'] = array(
+		'panel'  => 'global',
 		'title'  => 'Page content',
 		'fields' => array(
 			'about_body'      => forge_f( 'About: body', 'textarea', 'We are a locally owned outdoor power equipment dealer. Sales, parts and factory-trained service under one roof.' ),
@@ -249,6 +289,7 @@ function forge_fields() {
 	);
 
 	$f['shop'] = array(
+		'panel'  => 'global',
 		'title'  => 'Shop & pricing',
 		'fields' => array(
 			'cfp_on'         => forge_f( 'Enable Call for Price (reads _tw_hide_price)', 'checkbox', 1 ),
@@ -260,16 +301,19 @@ function forge_fields() {
 	);
 
 	$f['integrations'] = array(
+		'panel'  => 'global',
 		'title'  => 'Integrations',
 		'fields' => array(
-			'ga4'              => forge_f( 'GA4 measurement ID (G-XXXXXXX)', 'idstr', '' ),
-			'gtm'              => forge_f( 'Google Tag Manager ID (GTM-XXXXXXX)', 'idstr', '' ),
-			'constellation_id' => forge_f( 'Constellation widget client ID', 'idstr', '' ),
+			'ga4'                  => forge_f( 'GA4 measurement ID (G-XXXXXXX)', 'idstr', '' ),
+			'gtm'                  => forge_f( 'Google Tag Manager ID (GTM-XXXXXXX)', 'idstr', '' ),
+			'constellation_env'    => forge_f( 'TargetCRM environment', 'select', 'production', array( 'choices' => forge_targetcrm_environment_choices(), 'description' => 'Chooses which widget script is loaded.' ) ),
+			'constellation_id'     => forge_f( 'TargetCRM client ID', 'idstr', '' ),
 			'stock_widget'     => forge_f( 'Show the TargetWeb stock-by-location area (#product-stock-div)', 'checkbox', 1 ),
 		),
 	);
 
 	$f['maintenance'] = array(
+		'panel'  => 'global',
 		'title'  => 'Maintenance mode',
 		'fields' => array(
 			'mnt_on'    => forge_f( 'Enable maintenance mode (admins still see the site)', 'checkbox', 0 ),
@@ -281,6 +325,7 @@ function forge_fields() {
 	);
 
 	$f['seo'] = array(
+		'panel'  => 'global',
 		'title'  => 'SEO',
 		'fields' => array(
 			'seo_on'    => forge_f( 'Enable built-in SEO (auto-off when an SEO plugin is active)', 'checkbox', 1 ),
@@ -288,6 +333,26 @@ function forge_fields() {
 			'seo_image' => forge_f( 'Default social image', 'image', 0 ),
 		),
 	);
+
+	$show_on = array(
+		'hero'      => 'hero',
+		'trust'     => 'trust',
+		'tiles'     => 'tiles',
+		'countdown' => 'countdown',
+		'tabs'      => 'tabs',
+		'cats'      => 'categories',
+		'story'      => 'story',
+		'journal'    => 'journal',
+		'newsletter' => 'newsletter',
+	);
+	foreach ( $show_on as $sid => $key ) {
+		if ( empty( $f[ $sid ]['fields'] ) ) {
+			continue;
+		}
+		$f[ $sid ]['fields'] = array(
+			"home_{$key}_on" => forge_f( 'Show this section', 'checkbox', 1 ),
+		) + $f[ $sid ]['fields'];
+	}
 
 	return $f;
 }
