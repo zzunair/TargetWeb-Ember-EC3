@@ -298,8 +298,27 @@
 			popup.classList.toggle('is-open', on);
 			popup.setAttribute('aria-hidden', on ? 'false' : 'true');
 		}
+		/* Service page: show the clicked service's name, price and full description above the form. */
+		function fillService(trigger) {
+			var title = $('[data-crm-title]', popup);
+			var price = $('[data-crm-price]', popup);
+			var details = $('[data-crm-details]', popup);
+			if (!title || !trigger.hasAttribute('data-crm-title')) { return; }
+			title.textContent = trigger.getAttribute('data-crm-title') || '';
+			if (price) {
+				var p = trigger.getAttribute('data-crm-price') || '';
+				price.textContent = p ? ' \u00b7 ' + p : '';
+			}
+			if (details) {
+				var full = document.getElementById(trigger.getAttribute('data-crm-full') || '');
+				details.innerHTML = full ? full.innerHTML : '';
+				details.hidden = !details.textContent.trim();
+			}
+		}
 		document.addEventListener('click', function (e) {
-			if (e.target.closest('#tw-request-info-btn, [data-tw-crm-open]')) {
+			var trigger = e.target.closest('#tw-request-info-btn, [data-tw-crm-open]');
+			if (trigger) {
+				fillService(trigger);
 				setState(true);
 				var field = $('#leads-form-div input:not([type="hidden"]), #leads-form-div select, #leads-form-div textarea', popup);
 				if (field) { setTimeout(function () { field.focus(); }, 40); }

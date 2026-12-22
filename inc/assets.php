@@ -89,8 +89,14 @@ function forge_constellation_widget() {
 	if ( ! $client_id ) {
 		return;
 	}
+	$envs = forge_targetcrm_environments();
+	$env  = (string) forge_opt( 'constellation_env' );
+	if ( ! isset( $envs[ $env ] ) ) {
+		$env = 'production';
+	}
 	printf(
-		'<script src="https://app.constellationdealer.com/widget.js" id="target-crm-widget" data-client-id="%s" defer></script>' . "\n",
+		'<script src="%1$s" id="target-crm-widget" data-client-id="%2$s" defer></script>' . "\n",
+		esc_url( $envs[ $env ]['url'] ),
 		esc_attr( $client_id )
 	);
 }

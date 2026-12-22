@@ -12,10 +12,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_action(
 	'customize_register',
 	function ( $wp ) {
-		$wp->add_panel( 'forge', array( 'title' => 'TargetWeb - Ember', 'priority' => 20 ) );
+		$wp->add_panel(
+			'forge_global',
+			array(
+				'title'       => 'Global Settings',
+				'description' => 'Dealer details, header, footer, colors, shop, and site-wide tools.',
+				'priority'    => 20,
+			)
+		);
+		$wp->add_panel(
+			'forge_home',
+			array(
+				'title'       => 'Homepage Settings',
+				'description' => 'Show, hide, and edit each homepage section.',
+				'priority'    => 30,
+			)
+		);
 		foreach ( forge_fields() as $sid => $s ) {
 			$section = 'forge_' . $sid;
-			$wp->add_section( $section, array( 'title' => $s['title'], 'panel' => 'forge' ) );
+			$panel   = ( isset( $s['panel'] ) && 'home' === $s['panel'] ) ? 'forge_home' : 'forge_global';
+			$wp->add_section( $section, array( 'title' => $s['title'], 'panel' => $panel ) );
 			foreach ( $s['fields'] as $key => $d ) {
 				$wp->add_setting(
 					$key,
@@ -27,6 +43,9 @@ add_action(
 					)
 				);
 				$args = array( 'label' => $d['label'], 'section' => $section, 'settings' => $key );
+				if ( ! empty( $d['description'] ) ) {
+					$args['description'] = $d['description'];
+				}
 				switch ( $d['type'] ) {
 					case 'image':
 						$wp->add_control( new WP_Customize_Media_Control( $wp, $key, $args + array( 'mime_type' => 'image' ) ) );
@@ -52,4 +71,12 @@ add_action(
 			}
 		}
 	}
+);
+
+add_action(
+	'customize_register',
+	function ( $wp ) {
+		$wp->remove_section( 'static_front_page' );
+	},
+	20
 );

@@ -4,7 +4,7 @@ Theme URI: https://www.targetweb.com/
 Author: TargetWeb
 Author URI: https://www.targetweb.com/
 Description: Parent theme for Ember dealer sites. EC3-Child can replace the header, footer, and homepage sections. Dark-mode WooCommerce theme for outdoor power equipment dealers. Charcoal surfaces, off-white text, and red as the only accent. Includes SEO, maintenance mode, contact forms, and TargetWeb lead-form and stock hooks.
-Version: 1.0.6
+Version: 1.0.9
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GPL-2.0-or-later
@@ -393,6 +393,15 @@ label { display: block; font-size: var(--frg-fs-sm); color: var(--frg-muted); ma
 .frg-pagehero p { color: var(--frg-muted); max-width: 60ch; font-size: var(--frg-fs-lg); margin: 0; }
 .frg-inner { padding-top: 64px; }
 .frg-split { display: grid; grid-template-columns: 1fr 1.4fr; gap: 64px; align-items: start; }
+/* Service products from the catalog: card plus a Contact us button that opens the CRM popup. */
+.frg-svc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--frg-gap); margin-bottom: 64px; }
+.frg-svc-card__text { margin: 0; color: var(--frg-muted); font-size: var(--frg-fs-sm); line-height: var(--frg-lh-body); }
+#tw-crm-popup.frg-crm .frg-crm__details { margin: 12px 24px 0; max-height: 220px; overflow-y: auto; color: var(--frg-muted); font-size: var(--frg-fs-sm); line-height: var(--frg-lh-body); }
+#tw-crm-popup.frg-crm .frg-crm__details[hidden] { display: none; }
+#tw-crm-popup.frg-crm .frg-crm__details > :first-child { margin-top: 0; }
+#tw-crm-popup.frg-crm .frg-crm__details > :last-child { margin-bottom: 0; }
+@media (max-width: 1100px) { .frg-svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .frg-svc-grid { grid-template-columns: 1fr; margin-bottom: 40px; } }
 .frg-card-info { padding: 36px; background: var(--frg-surface); border: 1px solid var(--frg-border); border-radius: var(--frg-radius); }
 .frg-card-info h3 { font-size: var(--frg-fs-h4); }
 .frg-card-info dl { margin: 0; display: grid; gap: 18px; }
