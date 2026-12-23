@@ -236,6 +236,7 @@ function forge_product_card( $product ) {
 	$hide  = forge_is_hidden_price( $product );
 	$sku   = $product->get_sku();
 	$link  = get_permalink( $id );
+	$details = tw_card_details_enabled() ? tw_card_details( $product, $brand ? $brand['name'] : '' ) : array();
 	?>
 	<article class="frg-card" data-id="<?php echo esc_attr( $id ); ?>">
 		<div class="frg-card__media">
@@ -246,11 +247,13 @@ function forge_product_card( $product ) {
 		</div>
 		<div class="frg-card__body">
 			<div class="frg-card__copy">
-				<?php if ( $brand ) : ?>
+				<?php if ( $brand && ! $details ) : ?>
 					<span class="frg-card__brand"><?php echo esc_html( $brand['name'] ); ?></span>
 				<?php endif; ?>
 				<h3 class="frg-card__title"><a href="<?php echo esc_url( $link ); ?>"><?php echo esc_html( $product->get_name() ); ?></a></h3>
-				<?php if ( $sku ) : ?>
+				<?php if ( $details ) : ?>
+					<?php echo tw_card_details_html( $details ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<?php elseif ( $sku ) : ?>
 					<span class="frg-card__sku"><?php echo esc_html__( 'SKU', 'forge' ) . ' ' . esc_html( $sku ); ?></span>
 				<?php endif; ?>
 				<?php
