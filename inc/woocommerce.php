@@ -329,6 +329,7 @@ function forge_excluded_product_lines() {
 		'equipment',
 		'parts',
 		'service',
+		'services',
 		'uncategorized',
 	);
 	return array_values( array_unique( array_map( 'strtolower', (array) apply_filters( 'forge_excluded_product_lines', $excluded ) ) ) );
@@ -464,7 +465,7 @@ function forge_finder() {
 		<?php endif; ?>
 		<label class="frg-finder__check"><input type="checkbox" name="frg_stock" value="1" <?php checked( $cur_s ); ?>><?php esc_html_e( 'In stock', 'forge' ); ?></label>
 		<button type="submit" class="frg-btn"><?php esc_html_e( 'Find equipment', 'forge' ); ?></button>
-		<a class="frg-btn frg-btn--ghost" href="<?php echo esc_url( forge_shop_url() ); ?>"><?php esc_html_e( 'Reset', 'forge' ); ?></a>
+		<a class="frg-finder__reset" href="<?php echo esc_url( forge_shop_url() ); ?>"><?php esc_html_e( 'Reset', 'forge' ); ?></a>
 	</form>
 	<?php
 }
@@ -563,6 +564,14 @@ add_action(
 		$meta  = (array) $q->get( 'meta_query' );
 		$cat   = isset( $_GET['frg_cat'] ) ? sanitize_title( wp_unslash( $_GET['frg_cat'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		$brand = isset( $_GET['frg_brand'] ) ? sanitize_title( wp_unslash( $_GET['frg_brand'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! $q->is_tax( 'product_cat', array( 'service', 'services' ) ) && ! in_array( $cat, array( 'service', 'services' ), true ) ) {
+			$tax[] = array(
+				'taxonomy' => 'product_cat',
+				'field'    => 'slug',
+				'terms'    => array( 'service', 'services' ),
+				'operator' => 'NOT IN',
+			);
+		}
 		if ( $cat ) {
 			$tax[] = array( 'taxonomy' => 'product_cat', 'field' => 'slug', 'terms' => array( $cat ) );
 			$q->set( 'product_cat', '' );
