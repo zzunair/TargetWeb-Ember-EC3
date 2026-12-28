@@ -4,7 +4,7 @@ Theme URI: https://www.targetweb.com/
 Author: TargetWeb
 Author URI: https://www.targetweb.com/
 Description: Parent theme for Ember dealer sites. EC3-Child can replace the header, footer, and homepage sections. Dark-mode WooCommerce theme for outdoor power equipment dealers. Charcoal surfaces, off-white text, and red as the only accent. Includes SEO, maintenance mode, contact forms, and TargetWeb lead-form and stock hooks.
-Version: 1.0.10
+Version: 1.0.11
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GPL-2.0-or-later
@@ -63,7 +63,7 @@ WC requires at least: 8.0
 	--frg-gutter: 32px;
 	--frg-space-section: 128px;
 	--frg-gap: 28px;
-	--frg-radius: 6px;
+	--frg-radius: 30px;
 	--frg-header-h: 76px;
 }
 
@@ -431,10 +431,12 @@ label { display: block; font-size: var(--frg-fs-sm); color: var(--frg-muted); ma
 .woocommerce-breadcrumb a { color: var(--frg-muted); }
 .woocommerce-products-header__title, .page-title { font-size: clamp(calc(var(--frg-fs-h1) * .45), 5vw, calc(var(--frg-fs-h1) * .7)); margin: 24px 0 8px; }
 .term-description { color: var(--frg-muted); max-width: 70ch; }
-.frg-finder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; gap: 14px; align-items: end; margin: 32px 0; padding: 22px; background: var(--frg-surface); border: 1px solid var(--frg-border); border-radius: var(--frg-radius); }
-.frg-finder label { margin-bottom: 6px; font-size: var(--frg-fs-xs); text-transform: uppercase; letter-spacing: .1em; }
-.frg-finder__check { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 0; color: var(--frg-text); }
+.frg-finder { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; gap: 14px; align-items: end; margin: 32px 0; padding: 34px 22px 22px; background: var(--frg-surface); border: 1px solid var(--frg-border); border-radius: var(--frg-radius); }
+.frg-finder label { margin: 0; font-size: var(--frg-fs-xs); text-transform: uppercase; letter-spacing: .1em; }
+.frg-finder__check { display: flex; align-items: center; justify-content: center; align-self: center; gap: 10px; min-height: 45px; margin: 0; color: var(--frg-text); }
 .frg-finder__check input { width: 18px; height: 18px; accent-color: var(--frg-accent); }
+.frg-finder__reset { position: absolute; top: 10px; right: 18px; display: inline-flex; align-items: center; justify-content: center; min-height: 26px; padding: 3px 12px; border: 1px solid var(--frg-border); border-radius: var(--frg-radius); color: var(--frg-muted); font-size: var(--frg-fs-xs); font-weight: var(--frg-fw-semibold); letter-spacing: .08em; text-transform: uppercase; transition: color .2s, border-color .2s; }
+.frg-finder__reset:hover { color: var(--frg-text); border-color: var(--frg-text); }
 .frg-shopbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; color: var(--frg-muted); font-size: var(--frg-fs-sm); }
 .frg-shopbar__tools { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .frg-view { display: inline-flex; border: 1px solid var(--frg-border); border-radius: var(--frg-radius); overflow: hidden; }

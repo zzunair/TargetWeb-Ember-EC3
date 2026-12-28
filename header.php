@@ -8,7 +8,10 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-$forge_mega = forge_mega_terms();
+$forge_mega       = forge_mega_terms();
+$forge_dept_on    = (bool) forge_opt( 'departments_on' );
+$forge_dept_label = forge_opt( 'departments_label' ) ? forge_opt( 'departments_label' ) : __( 'Departments', 'forge' );
+$forge_deals_on   = (bool) forge_opt( 'deals_on' );
 ?><!doctype html>
 <html <?php language_attributes(); ?>>
 <head>
@@ -35,41 +38,47 @@ $forge_mega = forge_mega_terms();
 		<button type="button" class="frg-iconlink frg-burger" data-frg-open="mobile" aria-label="<?php esc_attr_e( 'Open menu', 'forge' ); ?>" aria-controls="frg-mobile" aria-expanded="false"><?php echo forge_icon( 'menu', 24 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
 		<?php forge_logo(); ?>
 
-		<nav class="frg-nav" aria-label="<?php esc_attr_e( 'Primary', 'forge' ); ?>">
-			<div class="frg-nav__item">
-				<button type="button" class="frg-nav__btn" aria-expanded="false" aria-controls="frg-mega" data-frg-mega><?php esc_html_e( 'Departments', 'forge' ); ?> <?php echo forge_icon( 'chev', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
-				<div class="frg-mega" id="frg-mega" hidden>
-					<div class="frg-wrap">
-						<?php if ( $forge_mega ) : ?>
-							<div class="frg-mega__grid">
-								<?php foreach ( $forge_mega as $col ) : ?>
-									<div>
-										<h3><a href="<?php echo esc_url( get_term_link( $col['term'] ) ); ?>"><?php echo esc_html( $col['term']->name ); ?></a></h3>
-										<ul>
-											<?php foreach ( $col['kids'] as $kid ) : ?>
-												<li><a href="<?php echo esc_url( get_term_link( $kid ) ); ?>"><?php echo esc_html( $kid->name ); ?></a></li>
-											<?php endforeach; ?>
-										</ul>
+		<?php if ( $forge_dept_on || $forge_deals_on ) : ?>
+			<nav class="frg-nav" aria-label="<?php esc_attr_e( 'Primary', 'forge' ); ?>">
+				<?php if ( $forge_dept_on ) : ?>
+					<div class="frg-nav__item">
+						<button type="button" class="frg-nav__btn" aria-expanded="false" aria-controls="frg-mega" data-frg-mega><?php echo esc_html( $forge_dept_label ); ?> <?php echo forge_icon( 'chev', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
+						<div class="frg-mega" id="frg-mega" hidden>
+							<div class="frg-wrap">
+								<?php if ( $forge_mega ) : ?>
+									<div class="frg-mega__grid">
+										<?php foreach ( $forge_mega as $col ) : ?>
+											<div>
+												<h3><a href="<?php echo esc_url( get_term_link( $col['term'] ) ); ?>"><?php echo esc_html( $col['term']->name ); ?></a></h3>
+												<ul>
+													<?php foreach ( $col['kids'] as $kid ) : ?>
+														<li><a href="<?php echo esc_url( get_term_link( $kid ) ); ?>"><?php echo esc_html( $kid->name ); ?></a></li>
+													<?php endforeach; ?>
+												</ul>
+											</div>
+										<?php endforeach; ?>
 									</div>
-								<?php endforeach; ?>
+								<?php else : ?>
+									<a class="frg-link" href="<?php echo esc_url( forge_shop_url() ); ?>"><?php esc_html_e( 'Browse all equipment', 'forge' ); ?></a>
+								<?php endif; ?>
+							</div>
+						</div>
+					</div>
+				<?php endif; ?>
+				<?php if ( $forge_deals_on ) : ?>
+					<div class="frg-nav__item frg-nav__item--deals">
+						<?php if ( has_nav_menu( 'forge_deals' ) ) : ?>
+							<button type="button" class="frg-nav__btn frg-nav__link" aria-expanded="false" aria-controls="frg-deals" data-frg-drop><?php echo esc_html( forge_opt( 'deals_label' ) ); ?> <?php echo forge_icon( 'chev', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
+							<div class="frg-drop" id="frg-deals" hidden>
+								<?php wp_nav_menu( array( 'theme_location' => 'forge_deals', 'container' => false, 'depth' => 1, 'fallback_cb' => false ) ); ?>
 							</div>
 						<?php else : ?>
-							<a class="frg-link" href="<?php echo esc_url( forge_shop_url() ); ?>"><?php esc_html_e( 'Browse all equipment', 'forge' ); ?></a>
+							<a class="frg-nav__link" href="<?php echo esc_url( forge_deals_url() ); ?>"><?php echo esc_html( forge_opt( 'deals_label' ) ); ?></a>
 						<?php endif; ?>
 					</div>
-				</div>
-			</div>
-			<div class="frg-nav__item frg-nav__item--deals">
-				<?php if ( has_nav_menu( 'forge_deals' ) ) : ?>
-					<button type="button" class="frg-nav__btn frg-nav__link" aria-expanded="false" aria-controls="frg-deals" data-frg-drop><?php echo esc_html( forge_opt( 'deals_label' ) ); ?> <?php echo forge_icon( 'chev', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
-					<div class="frg-drop" id="frg-deals" hidden>
-						<?php wp_nav_menu( array( 'theme_location' => 'forge_deals', 'container' => false, 'depth' => 1, 'fallback_cb' => false ) ); ?>
-					</div>
-				<?php else : ?>
-					<a class="frg-nav__link" href="<?php echo esc_url( forge_deals_url() ); ?>"><?php echo esc_html( forge_opt( 'deals_label' ) ); ?></a>
 				<?php endif; ?>
-			</div>
-		</nav>
+			</nav>
+		<?php endif; ?>
 
 		<?php forge_search_form( 'frg-s-desktop' ); ?>
 
@@ -109,10 +118,10 @@ $forge_mega = forge_mega_terms();
 	<div class="frg-drawer__body">
 		<div class="frg-mobile__search"><?php forge_search_form( 'frg-s-mobile' ); ?></div>
 		<ul class="frg-mobile__links">
-			<?php if ( $forge_mega ) : ?>
+			<?php if ( $forge_dept_on && $forge_mega ) : ?>
 				<li>
 					<details class="frg-mdept">
-						<summary><?php esc_html_e( 'Departments', 'forge' ); ?> <?php echo forge_icon( 'chev', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></summary>
+						<summary><?php echo esc_html( $forge_dept_label ); ?> <?php echo forge_icon( 'chev', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></summary>
 						<ul class="frg-mdept__list">
 							<?php foreach ( $forge_mega as $col ) : ?>
 								<li>
@@ -135,7 +144,9 @@ $forge_mega = forge_mega_terms();
 					</details>
 				</li>
 			<?php endif; ?>
-			<li><a href="<?php echo esc_url( forge_deals_url() ); ?>" style="color:var(--frg-accent)"><?php echo esc_html( forge_opt( 'deals_label' ) ); ?></a></li>
+			<?php if ( $forge_deals_on ) : ?>
+				<li><a href="<?php echo esc_url( forge_deals_url() ); ?>" style="color:var(--frg-accent)"><?php echo esc_html( forge_opt( 'deals_label' ) ); ?></a></li>
+			<?php endif; ?>
 			<?php
 			wp_nav_menu(
 				tw_main_menu_args(
